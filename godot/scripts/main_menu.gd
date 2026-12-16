@@ -12,17 +12,15 @@ var _levels: MenuPanel
 var _settings: MenuPanel
 var _hint: Label
 var _bubbles: CPUParticles2D
+var _backdrop: Backdrop
 
 
 func _ready() -> void:
 	get_tree().paused = false
 
-	var background := TextureRect.new()
-	background.texture = BACKGROUND
-	background.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	background.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(background)
+	_backdrop = Backdrop.new()
+	_backdrop.set_mood(BACKGROUND, {"sun_x": 0.45})
+	add_child(_backdrop)
 	_bubbles = _make_bubbles()
 	add_child(_bubbles)
 	_place_bubbles()
@@ -94,7 +92,12 @@ func _update_hint(_device: int = 0, _connected: bool = false) -> void:
 	elif Global.is_touch():
 		_hint.text = "Ліва половина екрана — рух     кнопки праворуч — ракета, залп і щит"
 	else:
-		_hint.text = "WASD / стрілки — рух     Ctrl — ракета     E — залп     Пробіл — щит     Esc — пауза"
+		_hint.text = "WASD / стрілки — рух     Ctrl — ракета     E — залп     Пробіл — щит     Esc — пауза     F11 — повний екран"
+
+
+func _process(_delta: float) -> void:
+	# The background leans away from the mouse, as it does from the fish in a level.
+	_backdrop.follow(get_local_mouse_position() - _backdrop.position)
 
 
 func _show(panel_name: String) -> void:
@@ -128,5 +131,9 @@ func _make_bubbles() -> CPUParticles2D:
 
 ## Bubbles rise from under the whole bottom edge, however wide the screen is.
 func _place_bubbles() -> void:
+	# The menu has no play field: the painting is centered and fills the screen.
+	var origin := (size - Entity.SCREEN) / 2
+	_backdrop.position = origin
+	_backdrop.fit(origin, size, true)
 	_bubbles.position = Vector2(size.x / 2, size.y + 32)
 	_bubbles.emission_rect_extents = Vector2(size.x / 2, 10)

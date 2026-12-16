@@ -8,17 +8,23 @@ enum State { PLAYING, PAUSED, ENDED }
 const MAX_BATTLES := 3
 const MAX_SKIPPED := 10
 const BATTLE_TEXT_TICKS := 120
+## Over the background outside the play field. Fish that are about to swim
+## in can be seen there, dimly.
+const FRAME_SHADE := Color(0, 0.02, 0.05, 0.6)
 
-## Spawners are [kind, base interval in ticks].
+## Spawners are [kind, base interval in ticks]. "mood" sets the look of
+## the living background (see Backdrop.DEFAULT_MOOD).
 const LEVELS := [
 	{
 		"background": preload("res://assets/images/background.jpg"),
+		"mood": {"sun_x": 0.45, "light": Color(0.7, 0.95, 1.0)},
 		"max_hp": 100.0,
 		"first_kills": 5,
 		"spawners": [["bubble", 20], ["medicine", 1500], ["hunter", 110]],
 	},
 	{
 		"background": preload("res://assets/images/background2.jpg"),
+		"mood": {"sun_x": 0.48, "light": Color(0.75, 1.0, 0.85), "caustics": 0.1},
 		"max_hp": 150.0,
 		"first_kills": 10,
 		"spawners": [
@@ -28,6 +34,7 @@ const LEVELS := [
 	},
 	{
 		"background": preload("res://assets/images/background3.jpg"),
+		"mood": {"sun_x": 0.5, "light": Color(0.7, 0.85, 1.0), "rays": 0.26, "caustics": 0.08},
 		"max_hp": 180.0,
 		"first_kills": 12,
 		"spawners": [
@@ -38,7 +45,10 @@ const LEVELS := [
 	# The boss fight: no battles and no fish to miss, only the squid.
 	{
 		"background": preload("res://assets/images/background3.jpg"),
-		"background_tint": Color(0.5, 0.55, 0.8),
+		"mood": {
+			"tint": Color(0.5, 0.55, 0.8), "sun_x": 0.5, "light": Color(0.55, 0.65, 1.0),
+			"rays": 0.14, "caustics": 0.05, "snow": Color(0.7, 0.8, 1.0, 0.35),
+		},
 		"max_hp": 200.0,
 		"first_kills": 1,
 		"boss": true,
@@ -64,7 +74,7 @@ var _kills_step := 5
 var _spawners: Array[Spawner] = []
 var _battle_text_ticks := 0
 
-var _background: Sprite2D
+var _backdrop: Backdrop
 var _back: Node2D
 var _main: Node2D
 var _pop: Node2D
@@ -79,7 +89,8 @@ var _battle_label: Label
 var _boss_box: HBoxContainer
 var _boss_bar: ProgressBar
 var _hud: CanvasLayer
-## Covers whatever a screen wider or taller than the play field shows around it.
+## Shades whatever a screen wider or taller than the play field shows around
+## it: the background goes on there, but darker, so the field stands out.
 var _frame: Array[ColorRect] = []
 ## On-screen controls; null when not playing on a touch screen.
 var _touch: TouchControls
@@ -95,9 +106,8 @@ func _ready() -> void:
 	# Keeps receiving input while the tree is paused, to be able to unpause.
 	process_mode = Node.PROCESS_MODE_ALWAYS
 
-	_background = Sprite2D.new()
-	_background.centered = false
-	add_child(_background)
+	_backdrop = Backdrop.new()
+	add_child(_backdrop)
 	_back = _add_layer()
 	_main = _add_layer()
 	_pop = _add_layer()
@@ -189,8 +199,7 @@ func _start_level(index: int) -> void:
 			(node as Entity).remove()
 
 	var def: Dictionary = LEVELS[index]
-	_background.texture = def["background"]
-	_background.modulate = def.get("background_tint", Color.WHITE)
+	_backdrop.set_mood(def["background"], def.get("mood", {}))
 	battle = 1
 	kills = 0
 	skipped = 0
@@ -243,6 +252,7 @@ func _tick() -> void:
 	_tick_layer(_main, true)
 	_tick_layer(_pop, false)
 	Global.set_rockets_flying(_rockets_flying())
+	_backdrop.follow(player.position + player.size() / 2)
 	_update_hud()
 
 
@@ -408,7 +418,7 @@ func _build_frame() -> void:
 	add_child(layer)
 	for i in 4:
 		var bar := ColorRect.new()
-		bar.color = Color(0, 0.02, 0.05)
+		bar.color = FRAME_SHADE
 		layer.add_child(bar)
 		_frame.append(bar)
 
@@ -432,6 +442,7 @@ func _fit_screen() -> void:
 	var origin := ((screen - field) / 2).max(Vector2.ZERO).floor()
 	position = origin
 	_hud.offset = origin
+	_backdrop.fit(origin, screen)
 
 	var right := origin.x + field.x
 	var bottom := origin.y + field.y
