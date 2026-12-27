@@ -27,7 +27,7 @@ Export presets are `Windows Desktop` (`godot/build/Kingdom.exe`) and `Android`
 
 | Path | What |
 | --- | --- |
-| `godot/project.godot` | Project settings: 1024x768 viewport, `Global` autoload, main scene |
+| `godot/project.godot` | Project settings: 1366x768 (16:9) viewport, `Global` autoload, main scene |
 | `godot/scenes/` | `main_menu.tscn`, `game.tscn`: only a root node with a script |
 | `godot/scripts/global.gd` | Autoload `Global`: settings, input actions, sounds, music, rumble |
 | `godot/scripts/main_menu.gd` | Main menu, level select |

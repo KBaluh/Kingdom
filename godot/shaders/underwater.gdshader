@@ -4,7 +4,7 @@ shader_type canvas_item;
 
 // Size of the painting in play field pixels, whatever its resolution:
 // keeps the wobble and the caustics the same size on every level.
-uniform vec2 field_size = vec2(1024.0, 768.0);
+uniform vec2 field_size = vec2(1366.0, 1024.5);
 // How far the water bends the picture, in pixels.
 uniform float wobble = 1.6;
 // Brightness of the caustic light; 0 turns it off.

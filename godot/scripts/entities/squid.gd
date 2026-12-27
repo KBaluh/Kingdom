@@ -14,7 +14,7 @@ const TENTACLE_LENGTH := 170.0
 const TENTACLE_SPREAD := 62.0
 const TENTACLE_JOINTS := 14
 ## Where the body stops after swimming in from the right.
-const HOME_X := 1024.0 - 265.0
+const HOME_X := SCREEN.x - 265.0
 const ENTER_SPEED := 2.0
 ## A tip glows for this long before its rocket leaves.
 const CHARGE_TICKS := 30

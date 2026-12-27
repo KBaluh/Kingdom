@@ -24,7 +24,7 @@ const LEVELS := [
 	},
 	{
 		"background": preload("res://assets/images/background2.jpg"),
-		"mood": {"sun_x": 0.48, "light": Color(0.75, 1.0, 0.85), "caustics": 0.1},
+		"mood": {"crop_y": 0.65, "sun_x": 0.48, "light": Color(0.75, 1.0, 0.85), "caustics": 0.1},
 		"max_hp": 150.0,
 		"first_kills": 10,
 		"spawners": [
@@ -34,7 +34,7 @@ const LEVELS := [
 	},
 	{
 		"background": preload("res://assets/images/background3.jpg"),
-		"mood": {"sun_x": 0.5, "light": Color(0.7, 0.85, 1.0), "rays": 0.26, "caustics": 0.08},
+		"mood": {"crop_y": 0.6, "sun_x": 0.5, "light": Color(0.7, 0.85, 1.0), "rays": 0.26, "caustics": 0.08},
 		"max_hp": 180.0,
 		"first_kills": 12,
 		"spawners": [
@@ -46,7 +46,7 @@ const LEVELS := [
 	{
 		"background": preload("res://assets/images/background3.jpg"),
 		"mood": {
-			"tint": Color(0.5, 0.55, 0.8), "sun_x": 0.5, "light": Color(0.55, 0.65, 1.0),
+			"crop_y": 0.6, "tint": Color(0.5, 0.55, 0.8), "sun_x": 0.5, "light": Color(0.55, 0.65, 1.0),
 			"rays": 0.14, "caustics": 0.05, "snow": Color(0.7, 0.8, 1.0, 0.35),
 		},
 		"max_hp": 200.0,
@@ -434,8 +434,8 @@ func _build_touch_controls() -> void:
 	layer.add_child(_touch)
 
 
-## Centers the 4:3 play field on the screen and frames it. On a wide phone
-## the bars at the sides are where the thumbs and the touch controls go.
+## Centers the 16:9 play field on the screen and frames it: at the sides on
+## a longer phone, above and below on a squarer monitor or tablet.
 func _fit_screen() -> void:
 	var screen := get_viewport().get_visible_rect().size
 	var field := Entity.SCREEN
@@ -455,6 +455,8 @@ func _fit_screen() -> void:
 	for i in 4:
 		_frame[i].position = bars[i].position
 		_frame[i].size = bars[i].size.max(Vector2.ZERO)
+		# 1366x768 is a hair off 16:9: no hairline shade on a 16:9 screen.
+		_frame[i].visible = bars[i].size.x >= 1.0 and bars[i].size.y >= 1.0
 
 
 # --- HUD ---
@@ -502,7 +504,9 @@ func _build_hud() -> void:
 
 	# The boss's health, along the bottom of the play field.
 	_boss_box = HBoxContainer.new()
-	_boss_box.position = Vector2(170, Entity.SCREEN.y - 34)
+	_boss_box.position = Vector2(0, Entity.SCREEN.y - 34)
+	_boss_box.size.x = Entity.SCREEN.x
+	_boss_box.alignment = BoxContainer.ALIGNMENT_CENTER
 	_boss_box.add_theme_constant_override("separation", 8)
 	hud.add_child(_boss_box)
 	_boss_box.add_child(MenuPanel.make_label("Кальмар", font_size))

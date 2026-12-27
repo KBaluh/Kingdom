@@ -4,7 +4,8 @@ extends Sprite2D
 ## their own: the level (game.gd) calls tick() 60 times a second, in order,
 ## and resolves collisions with plain rectangles.
 
-const SCREEN := Vector2(1024, 768)
+## The 16:9 play field. Must match the viewport size in project.godot.
+const SCREEN := Vector2(1366, 768)
 const TEAM_PLAYER := 0
 const TEAM_ENEMY := 1
 ## On nobody's side: a neutral bullet hits the player and the fish alike.

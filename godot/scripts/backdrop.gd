@@ -5,14 +5,14 @@ extends Node2D
 ## distant bubbles. It also shifts a little against the player's moves,
 ## which gives the picture some depth.
 ##
-## Local coordinates are those of the 4:3 play field (Entity.SCREEN); `fit()`
+## Local coordinates are those of the 16:9 play field (Entity.SCREEN); `fit()`
 ## tells it how much of the screen around the field it has to cover.
 
 const UNDERWATER := preload("res://shaders/underwater.gdshader")
 const LIGHT_RAYS := preload("res://shaders/light_rays.gdshader")
 const BUBBLE := preload("res://assets/images/bubble_small.png")
 
-## How much bigger than the field the painting is drawn, to have room to shift.
+## How much bigger than needed the painting is drawn, to have room to shift.
 const ZOOM := 1.03
 ## Furthest the painting moves away from the center, in pixels.
 const PARALLAX := Vector2(12, 9)
@@ -30,6 +30,9 @@ const DEFAULT_MOOD := {
 	"caustics": 0.12,
 	# Where the sun is, as a fraction of the field's width.
 	"sun_x": 0.5,
+	# The paintings are 4:3, so a wide field cuts off some of their height:
+	# 0 keeps the top of the painting, 1 the bottom.
+	"crop_y": 0.5,
 	"snow": Color(0.8, 0.95, 1.0, 0.45),
 }
 
@@ -39,9 +42,9 @@ var _snow: CPUParticles2D
 var _bubbles: CPUParticles2D
 ## The part of the screen to cover, in local coordinates.
 var _view := Rect2(Vector2.ZERO, Entity.SCREEN)
-## Scale the painting at, above ZOOM when it has to cover the whole screen.
-var _zoom := ZOOM
-var _cover := false
+## Size of the area, centered on the field, that the painting has to fill.
+var _cover_size := Entity.SCREEN
+var _crop_y := 0.5
 ## Point in the field the painting leans away from, and its smoothed shift.
 var _focus := Entity.SCREEN / 2
 var _shift := Vector2.ZERO
@@ -95,18 +98,17 @@ func set_mood(texture: Texture2D, mood: Dictionary) -> void:
 	rays.set_shader_parameter("strength", look["rays"])
 	_rays.set_meta("sun_x", look["sun_x"])
 	_snow.color = look["snow"]
+	_crop_y = look["crop_y"]
+	_place_painting()
 	_place_rays()
 
 
 ## Covers `screen` (its size in pixels) when the field's top left corner
 ## is at `origin` on it. With `cover` the painting itself is scaled up to
-## fill the screen; otherwise it keeps its size and is mirrored at the edges.
+## fill the screen; otherwise it fills the field and is mirrored around it.
 func fit(origin: Vector2, screen: Vector2, cover: bool = false) -> void:
 	_view = Rect2(-origin, screen)
-	_cover = cover
-	_zoom = ZOOM
-	if cover:
-		_zoom = maxf(screen.x / Entity.SCREEN.x, screen.y / Entity.SCREEN.y) * ZOOM
+	_cover_size = screen if cover else Entity.SCREEN
 	_place_painting()
 	_place_rays()
 
@@ -127,11 +129,18 @@ func follow(point: Vector2) -> void:
 func _place_painting() -> void:
 	if _painting.texture == null:
 		return
-	# The painting can be bigger than the field (it is drawn in 4K): one of
-	# its pixels covers `px_scale` field pixels.
-	var px_scale := _zoom * Entity.SCREEN.x / _painting.texture.get_size().x
-	# Where the painting's top left corner is, scaled around the field's center.
-	var corner := Entity.SCREEN / 2 - Entity.SCREEN * _zoom / 2 + _shift
+	# The painting keeps its proportions and is cropped to the area. It can be
+	# bigger than that (it is drawn in 4K): one of its pixels covers `px_scale`
+	# field pixels.
+	var texture_size := _painting.texture.get_size()
+	var ratio := _cover_size / texture_size
+	var px_scale := maxf(ratio.x, ratio.y) * ZOOM
+	var painted := texture_size * px_scale
+	# Where the painting's top left corner is; the shift never uncovers an edge.
+	var spare := _cover_size - painted
+	var corner := (spare * Vector2(0.5, _crop_y) + _shift).clamp(spare, Vector2.ZERO)
+	corner += (Entity.SCREEN - _cover_size) / 2
+	(_painting.material as ShaderMaterial).set_shader_parameter("field_size", painted)
 	_painting.position = _view.position
 	_painting.scale = Vector2(px_scale, px_scale)
 	_painting.region_rect = Rect2((_view.position - corner) / px_scale, _view.size / px_scale)
