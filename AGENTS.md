@@ -33,6 +33,8 @@ Export presets are `Windows Desktop` (`godot/build/Kingdom.exe`) and `Android`
 | `godot/scripts/main_menu.gd` | Main menu, level select |
 | `godot/scripts/game.gd` | A run of the game: level data (`LEVELS`), rules, HUD, pause and end screens |
 | `godot/scripts/spawner.gd` | Spawns entities at randomized intervals |
+| `godot/scripts/backdrop.gd` | `Backdrop`: the animated background of levels and the menu (per-level `mood` in `LEVELS`) |
+| `godot/shaders/` | Background shaders: water wobble and caustics, light rays |
 | `godot/scripts/entities/` | `Entity` -> `Mob` (player, fish, shield), `Bullet` (rockets, mines), bubbles, explosion, medicine chest |
 | `godot/scripts/ui/` | `MenuPanel` (all menus and dialogs), `TouchControls` (phones) |
 | `godot/assets/` | Images and sounds |

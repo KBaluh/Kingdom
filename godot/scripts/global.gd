@@ -79,6 +79,14 @@ func _input(event: InputEvent) -> void:
 	elif event is InputEventJoypadMotion and absf(event.axis_value) > STICK_DEADZONE:
 		_active_pad = event.device
 
+	# F11 or Alt+Enter switch between a window and the full screen anywhere.
+	var key := event as InputEventKey
+	if key != null and key.pressed and not key.echo and not OS.has_feature("mobile"):
+		if key.keycode == KEY_F11 or (key.alt_pressed and key.keycode in [KEY_ENTER, KEY_KP_ENTER]):
+			toggle_fullscreen()
+			save_settings()
+			get_viewport().set_input_as_handled()
+
 
 ## Plays a rocket leaving the tube; enemy launches are quieter and lower.
 func play_launch(by_player: bool) -> void:
