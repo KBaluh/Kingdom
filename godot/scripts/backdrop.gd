@@ -52,6 +52,8 @@ func _init() -> void:
 	_painting.centered = false
 	_painting.region_enabled = true
 	_painting.texture_repeat = CanvasItem.TEXTURE_REPEAT_MIRROR
+	# The 4K painting is shrunk a lot in a small window: mipmaps keep it smooth.
+	_painting.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_painting.material = ShaderMaterial.new()
 	(_painting.material as ShaderMaterial).shader = UNDERWATER
 	add_child(_painting)
@@ -87,8 +89,6 @@ func set_mood(texture: Texture2D, mood: Dictionary) -> void:
 	var water := _painting.material as ShaderMaterial
 	water.set_shader_parameter("caustics", look["caustics"])
 	water.set_shader_parameter("light_color", look["light"])
-	if texture != null:
-		water.set_shader_parameter("texture_size", texture.get_size())
 
 	var rays := _rays.material as ShaderMaterial
 	rays.set_shader_parameter("color", look["light"])
@@ -127,12 +127,14 @@ func follow(point: Vector2) -> void:
 func _place_painting() -> void:
 	if _painting.texture == null:
 		return
-	var size := _painting.texture.get_size()
+	# The painting can be bigger than the field (it is drawn in 4K): one of
+	# its pixels covers `px_scale` field pixels.
+	var px_scale := _zoom * Entity.SCREEN.x / _painting.texture.get_size().x
 	# Where the painting's top left corner is, scaled around the field's center.
-	var corner := Entity.SCREEN / 2 - size * _zoom / 2 + _shift
+	var corner := Entity.SCREEN / 2 - Entity.SCREEN * _zoom / 2 + _shift
 	_painting.position = _view.position
-	_painting.scale = Vector2(_zoom, _zoom)
-	_painting.region_rect = Rect2((_view.position - corner) / _zoom, _view.size / _zoom)
+	_painting.scale = Vector2(px_scale, px_scale)
+	_painting.region_rect = Rect2((_view.position - corner) / px_scale, _view.size / px_scale)
 
 
 func _place_rays() -> void:

@@ -2,8 +2,9 @@ shader_type canvas_item;
 // The level's painting as if seen through moving water: a slow wobble and
 // caustic light that dances on the upper part of the scene.
 
-// Size of the painting in pixels: keeps the wobble in pixels, not in UV.
-uniform vec2 texture_size = vec2(1024.0, 768.0);
+// Size of the painting in play field pixels, whatever its resolution:
+// keeps the wobble and the caustics the same size on every level.
+uniform vec2 field_size = vec2(1024.0, 768.0);
 // How far the water bends the picture, in pixels.
 uniform float wobble = 1.6;
 // Brightness of the caustic light; 0 turns it off.
@@ -26,12 +27,12 @@ void vertex() {
 }
 
 void fragment() {
-	vec2 px = UV * texture_size;
+	vec2 px = UV * field_size;
 	float t = TIME;
 	vec2 bend = vec2(
 		sin(px.y * 0.021 + t * 1.1) + 0.5 * sin(px.y * 0.047 - t * 1.7),
 		cos(px.x * 0.018 + t * 0.9) + 0.5 * cos(px.x * 0.039 + t * 1.3)) * wobble / 1.5;
-	vec4 base = texture(TEXTURE, (px + bend) / texture_size);
+	vec4 base = texture(TEXTURE, (px + bend) / field_size);
 
 	// Light comes from above: strong near the surface, gone at the bottom.
 	float depth = clamp(UV.y, 0.0, 1.0);
